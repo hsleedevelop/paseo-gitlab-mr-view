@@ -33,5 +33,5 @@ cd plugin
 npm install
 npm test
 npm run typecheck
-paseo plugin reload gitlab-mr   # after changes
+paseo plugin reload paseo-gitlab-mr-view   # after changes
 ```

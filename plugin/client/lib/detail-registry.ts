@@ -3,7 +3,7 @@
  * The list queues an iid and opens a new tab; the tab claims the oldest queued iid for its
  * workspace on mount and persists it in its own tab state. Remove once panels accept params.
  */
-export const DETAIL_PANEL_ID = "gitlab-mr/mr-detail";
+export const DETAIL_PANEL_ID = "paseo-gitlab-mr-view/mr-detail";
 
 export function createDetailRegistry() {
   const pending = new Map<string, number[]>();

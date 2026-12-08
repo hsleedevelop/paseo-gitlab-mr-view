@@ -48,8 +48,8 @@ describe("detail registry", () => {
 describe("detailTabIds", () => {
   test("keeps only this plugin's detail tabs", () => {
     const tabs = [
-      { id: "a", panelId: "gitlab-mr/mr-detail" },
-      { id: "b", panelId: "gitlab-mr/mr-list" },
+      { id: "a", panelId: "paseo-gitlab-mr-view/mr-detail" },
+      { id: "b", panelId: "paseo-gitlab-mr-view/mr-list" },
       { id: "c", panelId: "other/mr-detail" },
     ];
     expect(detailTabIds(tabs)).toEqual(["a"]);
