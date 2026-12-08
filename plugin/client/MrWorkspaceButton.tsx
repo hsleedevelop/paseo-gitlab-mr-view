@@ -2,8 +2,12 @@ import type { PluginTheme } from "@getpaseo/plugin";
 import { type PluginWorkspacePanelProps, usePaseo, useWorkspace, useWorkspaces } from "@getpaseo/plugin/client";
 import { useIsMutating, useMutation } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { Pressable, Text, View } from "react-native";
-import { MR_IID_KEY, type MrTarget, mrWorkspaceScore, type WorkspaceLike } from "./lib/mr-workspace";
+import { Text, View } from "react-native";
+import { ActionButton } from "./ui/ActionButton";
+import { openChangesFor } from "./lib/changes-panel";
+import { openMrDetailIn } from "./lib/detail-open";
+import { workspaceLayoutOf } from "./lib/layout-source";
+import { MR_IID_KEY, type MrTarget, mrWorkspaceScore, needsIidBackfill, type WorkspaceLike } from "./lib/mr-workspace";
 
 type Props = {
   theme: PluginTheme;
@@ -30,10 +34,32 @@ export function MrWorkspaceButton({ theme, workspaceId, cwd, navigation, mr }: P
     [target],
   );
   const existing = useWorkspaces(query)[0] ?? null;
+  const existingSnapshot = useWorkspace(existing?.id ?? "");
   const [notice, setNotice] = useState<string | null>(null);
   const label = `!${mr.iid} ${mr.title}`;
 
+  const showChanges = (id: string) => {
+    const changes = openChangesFor(() => workspaceLayoutOf(id));
+    let detail = false;
+    try {
+      const layout = workspaceLayoutOf(id);
+      detail = layout !== null && openMrDetailIn(layout, id, mr.iid);
+    } catch {
+      detail = false;
+    }
+    if (!changes || !detail) {
+      setNotice(
+        !changes && !detail
+          ? "Changes와 MR 탭을 열지 못했습니다. 워크스페이스에서 직접 여세요"
+          : !changes
+            ? "Changes를 열지 못했습니다. 워크스페이스의 Changes 탭을 여세요"
+            : "MR 탭을 열지 못했습니다. 워크스페이스의 MR 목록에서 여세요",
+      );
+    }
+  };
+
   const go = (id: string) => {
+    showChanges(id);
     if (navigation) navigation.openWorkspace({ workspaceId: id });
     else setNotice(`사이드바에서 '${label}' 워크스페이스를 여세요.`);
   };
@@ -45,11 +71,20 @@ export function MrWorkspaceButton({ theme, workspaceId, cwd, navigation, mr }: P
     mutationKey,
     mutationFn: async () => {
       setNotice(null);
-      if (existing?.id === workspaceId) {
-        setNotice("이미 이 MR 브랜치 워크스페이스입니다.");
-        return;
+      if (existing) {
+        if (existingSnapshot && needsIidBackfill(existingSnapshot, mr.iid)) {
+          try {
+            await paseo.workspaces.ref(existing.id).setMetadata({ [MR_IID_KEY]: mr.iid });
+          } catch {
+            setNotice("워크스페이스에 MR 정보를 기록하지 못했습니다");
+          }
+        }
+        if (existing.id === workspaceId) {
+          showChanges(existing.id);
+          return;
+        }
+        return go(existing.id);
       }
-      if (existing) return go(existing.id);
       const created = await paseo.workspaces.create({
         source: {
           kind: "worktree",
@@ -69,17 +104,14 @@ export function MrWorkspaceButton({ theme, workspaceId, cwd, navigation, mr }: P
   const error = open.error ? (open.error instanceof Error ? open.error.message : String(open.error)) : null;
   return (
     <View style={{ gap: 4, alignItems: "flex-start" }}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="MR 워크스페이스 열기"
-        accessibilityState={{ disabled: pending || !projectId }}
+      <ActionButton
+        theme={theme}
+        variant="primary"
+        label={pending ? "워크스페이스 준비 중…" : "변경사항 보기"}
+        accessibilityLabel="변경사항 보기"
         disabled={pending || !projectId}
         onPress={() => open.mutate()}
-      >
-        <Text style={{ color: pending ? colors.foregroundMuted : colors.accent }}>
-          {pending ? "워크스페이스 준비 중…" : existing && existing.id !== workspaceId ? "MR 워크스페이스로 이동" : "MR 워크스페이스 열기"}
-        </Text>
-      </Pressable>
+      />
       {notice ? <Text style={{ color: colors.foregroundMuted, fontSize: 12 }}>{notice}</Text> : null}
       {error ? (
         <Text style={{ color: colors.statusDanger, fontSize: 12 }} numberOfLines={2}>

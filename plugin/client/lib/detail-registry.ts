@@ -46,3 +46,9 @@ export function parseTabState(state: unknown): number | null {
   const iid = (state as { iid?: unknown } | null | undefined)?.iid;
   return typeof iid === "number" && Number.isInteger(iid) && iid > 0 ? iid : null;
 }
+
+export type DetailView = "overview" | "review";
+
+export function parseTabView(state: unknown): DetailView {
+  return (state as { view?: unknown } | null | undefined)?.view === "review" ? "review" : "overview";
+}

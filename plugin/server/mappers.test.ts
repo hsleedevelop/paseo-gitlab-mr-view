@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { toDetail, toSummary } from "./mappers";
+import { approveAction } from "../shared/contracts";
+import { toDetail, toDrafts, toSummary, toThreads } from "./mappers";
 
 const user = (name: string, username = name.toLowerCase()) => ({ id: 1, name, username });
 
@@ -78,5 +79,105 @@ describe("toDetail", () => {
     expect(d.authorUsername).toBe("alice");
     expect(d.labels).toEqual(["bug"]);
     expect(d.targetBranch).toBe("develop");
+  });
+});
+
+describe("toDetail approval state", () => {
+  test("maps user_has_approved/user_can_approve", () => {
+    const d = toDetail(rawMr(), approvals({ user_has_approved: true, user_can_approve: false }));
+    expect(d.userHasApproved).toBe(true);
+    expect(d.userCanApprove).toBe(false);
+  });
+});
+
+const MR_URL = "https://gitlab.example/g/r/-/merge_requests/7";
+const note = (over: Record<string, unknown> = {}) => ({
+  id: 11,
+  type: null,
+  system: false,
+  resolvable: false,
+  author: { name: "Alice", username: "alice" },
+  body: "hi",
+  created_at: "2026-12-05T00:00:00Z",
+  ...over,
+});
+const disc = (notes: unknown[], id = "d1") => ({ id, individual_note: false, resolvable: false, notes });
+const diffNote = (position: Record<string, unknown>, over: Record<string, unknown> = {}) =>
+  note({ type: "DiffNote", position, ...over });
+
+describe("toThreads", () => {
+  test("drops system-only discussions", () => {
+    const d = disc([diffNote({ new_path: "a.ts", new_line: 1, old_path: "a.ts", old_line: null }, { system: true })]);
+    expect(toThreads([d], MR_URL)).toHaveLength(0);
+  });
+
+  test("drops system notes inside a thread", () => {
+    const t = toThreads([disc([note(), note({ id: 12, system: true })])], MR_URL);
+    expect(t[0].notes).toHaveLength(1);
+  });
+
+  test("marks DiffNote threads inline with new_path/new_line", () => {
+    const t = toThreads([disc([diffNote({ new_path: "a.ts", new_line: 42, old_path: "a.ts", old_line: null })])], MR_URL);
+    expect(t[0]).toMatchObject({ kind: "inline", position: { path: "a.ts", line: 42, side: "new" } });
+  });
+
+  test("falls back to old_path/old_line", () => {
+    const t = toThreads([disc([diffNote({ new_path: "a.ts", new_line: null, old_path: "b.ts", old_line: 7 })])], MR_URL);
+    expect(t[0].position).toEqual({ path: "b.ts", line: 7, side: "old" });
+  });
+
+  test("general thread has null position", () => {
+    const t = toThreads([disc([note({ type: null })])], MR_URL);
+    expect(t[0]).toMatchObject({ kind: "general", position: null });
+  });
+
+  test("resolved uses resolvable notes only", () => {
+    const r = (notes: unknown[]) => toThreads([disc(notes)], MR_URL)[0];
+    expect(r([note({ resolvable: true, resolved: true }), note({ id: 12, resolvable: false })])).toMatchObject({
+      resolvable: true,
+      resolved: true,
+    });
+    expect(
+      r([note({ resolvable: true, resolved: true }), note({ id: 12, resolvable: true, resolved: false })]).resolved,
+    ).toBe(false);
+    expect(r([note()])).toMatchObject({ resolvable: false, resolved: false });
+  });
+
+  test("webUrl points at first note", () => {
+    expect(toThreads([disc([note({ id: 11 }), note({ id: 12 })])], MR_URL)[0].webUrl).toBe(`${MR_URL}#note_11`);
+  });
+
+  test("sorts by first note created_at ascending", () => {
+    const late = disc([note({ created_at: "2026-12-05T10:00:00Z" })], "late");
+    const early = disc([note({ id: 12, created_at: "2026-12-05T01:00:00Z" })], "early");
+    expect(toThreads([late, early], MR_URL).map((t) => t.id)).toEqual(["early", "late"]);
+  });
+});
+
+describe("approveAction", () => {
+  const mr = (state: "opened" | "merged", userHasApproved: boolean, userCanApprove: boolean) => ({
+    state,
+    userHasApproved,
+    userCanApprove,
+  });
+  test("derives the action", () => {
+    expect(approveAction(mr("opened", true, false))).toBe("unapprove");
+    expect(approveAction(mr("opened", false, true))).toBe("approve");
+    expect(approveAction(mr("opened", false, false))).toBeNull();
+    expect(approveAction(mr("merged", false, true))).toBeNull();
+  });
+});
+
+describe("toDrafts", () => {
+  const draft = (over: Record<string, unknown>) => ({ id: 1, author_id: 2, note: "n", discussion_id: null, position: null, ...over });
+  test("new_line wins", () => {
+    const r = toDrafts([draft({ position: { new_path: "a.ts", new_line: 4, old_path: "b.ts", old_line: 2 } })]);
+    expect(r).toEqual([{ id: 1, body: "n", position: { path: "a.ts", line: 4, side: "new" }, discussionId: null }]);
+  });
+  test("old side only", () => {
+    expect(toDrafts([draft({ position: { new_path: "a.ts", new_line: null, old_path: "b.ts", old_line: 7 } })])[0].position).toEqual({ path: "b.ts", line: 7, side: "old" });
+  });
+  test("null position and discussion id", () => {
+    expect(toDrafts([draft({ discussion_id: "abc" })])[0]).toMatchObject({ position: null, discussionId: "abc" });
   });
 });

@@ -10,7 +10,7 @@ import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { type Filter, type MrSummary, mrListRpc } from "../shared/contracts";
 import { ErrorState } from "./ErrorState";
-import { detailRegistry, detailTabIds } from "./lib/detail-registry";
+import { openMrDetailIn } from "./lib/detail-open";
 import { relativeTime } from "./lib/time";
 
 const FILTERS: { value: Filter; label: string }[] = [
@@ -35,29 +35,7 @@ export function MrListPanel({ theme, layout, workspaceId }: PluginWorkspacePanel
   const [openError, setOpenError] = useState<string | null>(null);
   const openDetail = (iid: number) => {
     setOpenError(null);
-    try {
-      const state = workspaceLayout.get();
-      const existing = detailRegistry.findTab(detailTabIds(state.tabs), iid);
-      if (existing) {
-        workspaceLayout.focus(existing);
-        return;
-      }
-      // The list lives in the Explorer; send the detail tab to the main pane.
-      const main = state.panes.find((p) => p.kind === "main");
-      // Queue before opening: the new tab claims the iid when it mounts, which may happen during open().
-      detailRegistry.enqueue(workspaceId, iid);
-      try {
-        workspaceLayout.open(
-          { panelId: "mr-detail" },
-          { intent: "new", placement: main ? { type: "pane", paneId: main.id } : { type: "focused" } },
-        );
-      } catch (error) {
-        detailRegistry.cancel(workspaceId, iid);
-        throw error;
-      }
-    } catch (error) {
-      setOpenError(`MR 탭을 열지 못했습니다: ${error instanceof Error ? error.message : String(error)}`);
-    }
+    if (!openMrDetailIn(workspaceLayout, workspaceId, iid)) setOpenError("MR 탭을 열지 못했습니다.");
   };
 
   const renderRow = ({ item }: { item: MrSummary }) => (

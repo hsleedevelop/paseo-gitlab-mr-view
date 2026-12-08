@@ -14,6 +14,11 @@ export function mrWorkspaceScore(w: WorkspaceLike, t: MrTarget): 0 | 1 | 2 {
   return 0;
 }
 
+/** True when the workspace is not yet recorded as this MR's (no metadata, or another iid). */
+export function needsIidBackfill(w: WorkspaceLike, iid: number): boolean {
+  return w.metadata[MR_IID_KEY] !== iid;
+}
+
 export function pickMrWorkspace(ws: readonly WorkspaceLike[], t: MrTarget, currentId: string): MrWorkspacePick {
   let best: WorkspaceLike | null = null;
   let bestScore = 0;

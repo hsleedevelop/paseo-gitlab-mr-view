@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { mrWorkspaceScore, pickMrWorkspace, type WorkspaceLike } from "./mr-workspace";
+import { mrWorkspaceScore, needsIidBackfill, pickMrWorkspace, type WorkspaceLike } from "./mr-workspace";
 
 const t = { projectId: "p1", iid: 638, sourceBranch: "claude/x" };
 const w = (o: Partial<WorkspaceLike>): WorkspaceLike => ({
@@ -32,3 +32,9 @@ test("archiving workspace never matches", () =>
 test("different iid in metadata does not match", () => expect(mrWorkspaceScore(w({ metadata: { "gitlab-mr.iid": 1 } }), t)).toBe(0));
 
 test("none when nothing matches", () => expect(pickMrWorkspace([w({ id: "a", branch: "main" })], t, "cur")).toEqual({ kind: "none" }));
+
+test("needsIidBackfill", () => {
+  expect(needsIidBackfill(w({}), 638)).toBe(true);
+  expect(needsIidBackfill(w({ metadata: { "gitlab-mr.iid": 1 } }), 638)).toBe(true);
+  expect(needsIidBackfill(w({ metadata: { "gitlab-mr.iid": 638 } }), 638)).toBe(false);
+});

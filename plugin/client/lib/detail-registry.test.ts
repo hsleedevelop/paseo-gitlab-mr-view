@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { createDetailRegistry, detailTabIds, parseTabState } from "./detail-registry";
+import { createDetailRegistry, detailTabIds, parseTabState, parseTabView } from "./detail-registry";
 
 describe("detail registry", () => {
   test("a new tab claims the MR queued for its workspace", () => {
@@ -62,5 +62,14 @@ describe("parseTabState", () => {
     expect(parseTabState(undefined)).toBeNull();
     expect(parseTabState({ iid: "x" })).toBeNull();
     expect(parseTabState({ iid: -1 })).toBeNull();
+  });
+});
+
+describe("parseTabView", () => {
+  test("reads a persisted view", () => expect(parseTabView({ iid: 1, view: "review" })).toBe("review"));
+  test("defaults to overview", () => {
+    expect(parseTabView({ iid: 1 })).toBe("overview");
+    expect(parseTabView({ view: "x" })).toBe("overview");
+    expect(parseTabView(null)).toBe("overview");
   });
 });

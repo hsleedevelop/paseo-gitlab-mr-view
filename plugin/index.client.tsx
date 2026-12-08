@@ -1,8 +1,10 @@
 import type { PluginClientContext } from "@getpaseo/plugin/client";
 import { MrDetailPanel } from "./client/MrDetailPanel";
 import { MrListPanel } from "./client/MrListPanel";
+import { setLayoutSource } from "./client/lib/layout-source";
 
 export default function contribute(client: PluginClientContext) {
+  setLayoutSource((workspaceId) => client.workspaceLayout(workspaceId));
   client.addWorkspacePanel({
     id: "mr-list",
     title: "MR",
@@ -26,5 +28,5 @@ export default function contribute(client: PluginClientContext) {
       workspaceLayout.explorer.show();
     },
   });
-  return () => {};
+  return () => setLayoutSource(null);
 }
