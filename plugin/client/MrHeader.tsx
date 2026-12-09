@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Text, View } from "react-native";
 import type { MrDetail } from "../shared/contracts";
 import { ApproveToggle } from "./ApproveToggle";
+import { MrAgentButton } from "./MrAgentButton";
 import { MrWorkspaceButton } from "./MrWorkspaceButton";
 import { ciTone, stateTone, toneColor } from "./lib/status-style";
 import { relativeTime } from "./lib/time";
@@ -63,6 +64,15 @@ export function MrHeader({ theme, compact, workspaceId, cwd, navigation, mr }: P
           />
         ) : null}
         <ApproveToggle theme={theme} cwd={cwd} mr={mr} />
+        {mr.state === "opened" ? (
+          <MrAgentButton
+            theme={theme}
+            workspaceId={workspaceId}
+            cwd={cwd}
+            navigation={navigation}
+            mr={{ iid: mr.iid, title: mr.title, sourceBranch: mr.sourceBranch }}
+          />
+        ) : null}
         <ActionButton
           theme={theme}
           variant="secondary"
