@@ -25,7 +25,7 @@ type Props = {
 
 export function MrReviewView({ theme, tabId, cwd, revision, mr }: Props) {
   const { colors } = theme;
-  const [filter, setFilter] = useState<"unresolved" | "all">("unresolved");
+  const [filter, setFilter] = useState<"unresolved" | "all">("all");
   const discussions = useDiscussions(cwd, mr.iid, revision);
   const drafts = useDrafts(cwd, mr.iid, revision);
   const comment = useRpc(mrCommentRpc);

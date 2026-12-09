@@ -36,8 +36,8 @@ export function MrDetailPanel({ theme, layout, workspaceId, tab, revision, navig
     enabled: claimed !== null,
   });
   const discussions = useDiscussions(cwd, iid, revision);
-  const unresolved =
-    discussions.data?.ok === true ? discussions.data.threads.filter((t) => t.resolvable && !t.resolved).length : null;
+  const threads = discussions.data?.ok === true ? discussions.data.threads : null;
+  const counts = threads ? { unresolved: threads.filter((t) => t.resolvable && !t.resolved).length, total: threads.length } : null;
   const drafts = useDrafts(cwd, iid, revision);
   const pending = drafts.data?.ok === true ? drafts.data.drafts.length : null;
   const { colors } = theme;
@@ -60,7 +60,7 @@ export function MrDetailPanel({ theme, layout, workspaceId, tab, revision, navig
   return body(
     <>
       <MrHeader theme={theme} compact={layout.compact} workspaceId={workspaceId} cwd={cwd} navigation={navigation} mr={mr} />
-      <DetailTabs theme={theme} view={view} onChange={setView} unresolved={unresolved} pending={pending} />
+      <DetailTabs theme={theme} view={view} onChange={setView} counts={counts} pending={pending} />
       {view === "overview" ? (
         <MrOverview theme={theme} mr={mr} />
       ) : (

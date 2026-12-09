@@ -7,11 +7,11 @@ type Props = {
   theme: PluginTheme;
   view: DetailView;
   onChange(view: DetailView): void;
-  unresolved: number | null;
+  counts: { unresolved: number; total: number } | null;
   pending: number | null;
 };
 
-export function DetailTabs({ theme, view, onChange, unresolved, pending }: Props) {
+export function DetailTabs({ theme, view, onChange, counts, pending }: Props) {
   const { colors } = theme;
   const tab = (target: DetailView, label: string, extra?: React.ReactNode) => {
     const on = view === target;
@@ -44,7 +44,7 @@ export function DetailTabs({ theme, view, onChange, unresolved, pending }: Props
         "review",
         "리뷰",
         <>
-          {unresolved !== null ? <Badge theme={theme} label={`미해결 ${unresolved}`} tone="muted" /> : null}
+          {counts !== null ? <Badge theme={theme} label={`전체 ${counts.total} · 미해결 ${counts.unresolved}`} tone="muted" /> : null}
           {pending ? <Badge theme={theme} label={`보류 ${pending}`} tone="warning" /> : null}
         </>,
       )}
