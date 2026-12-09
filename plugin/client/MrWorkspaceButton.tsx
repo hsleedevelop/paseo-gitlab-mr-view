@@ -4,7 +4,7 @@ import { useIsMutating, useMutation } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Text, View } from "react-native";
 import { ActionButton } from "./ui/ActionButton";
-import { openChangesFor } from "./lib/changes-panel";
+import { openChangesFor, openDiffFor } from "./lib/changes-panel";
 import { openMrDetailIn } from "./lib/detail-open";
 import { workspaceLayoutOf } from "./lib/layout-source";
 import { MR_IID_KEY, type MrTarget, mrWorkspaceScore, needsIidBackfill, type WorkspaceLike } from "./lib/mr-workspace";
@@ -80,7 +80,13 @@ export function MrWorkspaceButton({ theme, workspaceId, cwd, navigation, mr }: P
           }
         }
         if (existing.id === workspaceId) {
-          showChanges(existing.id);
+          // Already here: the MR tab is on screen, so show the diff itself beside the Changes tree.
+          const changes = openChangesFor(() => workspaceLayoutOf(workspaceId));
+          if (!openDiffFor(() => workspaceLayoutOf(workspaceId))) {
+            setNotice("Diff를 열지 못했습니다. Changes에서 파일을 여세요");
+          } else if (!changes) {
+            setNotice("Changes를 열지 못했습니다. 워크스페이스의 Changes 탭을 여세요");
+          }
           return;
         }
         return go(existing.id);

@@ -26,3 +26,19 @@ export function openChangesFor(getLayout: () => ChangesLayout | null): boolean {
   }
   return layout ? openChangesIn(layout) : false;
 }
+
+export const DIFF_PANEL_ID = "paseo/diff";
+
+type DiffLayout = { open(target: { panelId: string }): unknown };
+
+/** Opens Paseo's working-tree diff in the focused pane, reusing an open diff tab. */
+export function openDiffFor(getLayout: () => DiffLayout | null): boolean {
+  try {
+    const layout = getLayout();
+    if (!layout) return false;
+    layout.open({ panelId: DIFF_PANEL_ID });
+    return true;
+  } catch {
+    return false;
+  }
+}
